@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motivacional Tech - Imagen Viral</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a2a6c, #2c3e50);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .motivational-card {
+            background: linear-gradient(to bottom, #0c0e2a, #1d2035);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            position: relative;
+            padding: 40px;
+        }
+
+        .tech-background {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            opacity: 0.15;
+            background:
+                    linear-gradient(90deg, transparent 98%, #00b3ff 100%) 0 0,
+                    linear-gradient(360deg, transparent 98%, #00b3ff 100%) 0 0;
+            background-size: 30px 30px;
+            z-index: 1;
+        }
+
+        .code-binary {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            overflow: hidden;
+            opacity: 0.4;
+            z-index: 2;
+        }
+
+        .binary-digit {
+            position: absolute;
+            color: #00b3ff;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            animation: fall 15s linear infinite;
+        }
+
+        @keyframes fall {
+            from { transform: translateY(-100px); }
+            to { transform: translateY(100vh); }
+        }
+
+        .card-content {
+            position: relative;
+            z-index: 3;
+        }
+
+        .quote {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: #ffffff;
+            line-height: 1.4;
+            margin-bottom: 30px;
+            text-shadow: 0 0 15px rgba(0, 179, 255, 0.5);
+        }
+
+        .hashtag {
+            display: inline-block;
+            background: linear-gradient(45deg, #00b3ff, #00ff9d);
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: #0c0e2a;
+            margin-top: 10px;
+            box-shadow: 0 0 15px rgba(0, 179, 255, 0.5);
+        }
+
+        .screens-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 40px;
+        }
+
+        .screen {
+            width: 160px;
+            height: 200px;
+            background: linear-gradient(45deg, #0c0e2a, #1d2035);
+            border: 2px solid #00b3ff;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0, 179, 255, 0.5);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .screen-header {
+            background: #00b3ff;
+            padding: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .screen-header-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .screen-header-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .screen-content {
+            flex: 1;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #00ff9d;
+            text-align: left;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        .code-line {
+            width: 100%; height: 12px;
+            background: linear-gradient(90deg, rgba(0, 179, 255, 0.7), transparent);
+            margin-bottom: 6px;
+            border-radius: 2px;
+            animation: pulse 2s infinite alternate;
+        }
+
+        .code-line:nth-child(2n) { animation-delay: 0.5s; width: 80%; }
+        .code-line:nth-child(3n) { animation-delay: 1s; width: 60%; }
+
+        @keyframes pulse {
+            from { opacity: 0.4; }
+            to { opacity: 1; }
+        }
+
+        .silhouette {
+            width: 120px; height: 180px;
+            background: linear-gradient(45deg, #1d2035, #0c0e2a);
+            border-radius: 60px 60px 0 0;
+            position: relative;
+            margin: 30px auto 0;
+            box-shadow: 0 0 20px rgba(0, 179, 255, 0.4);
+        }
+
+        .silhouette::before {
+            content: "";
+            position: absolute;
+            width: 80px; height: 80px;
+            background: #0c0e2a;
+            border-radius: 50%;
+            top: -40px;
+            box-shadow: 0 0 15px rgba(0, 179, 255, 0.4);
+        }
+
+        .signature {
+            margin-top: 25px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #00b3ff;
+        }
+
+        .download-btn {
+            display: inline-block;
+            margin-top: 25px;
+            padding: 12px 30px;
+            background: linear-gradient(45deg, #00b3ff, #00ff9d);
+            color: #0c0e2a;
+            border: none;
+            border-radius: 30px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 179, 255, 0.4);
+        }
+
+        .download-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 179, 255, 0.6);
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="motivational-card" id="card">
+        <div class="tech-background"></div>
+        <div class="code-binary" id="binaryContainer"></div>
+
+        <div class="card-content">
+            <h1 class="quote">El futuro no se espera, se programa.</h1>
+            <div class="hashtag">#TechLife</div>
+
+            <div class="screens-container">
+                <div class="screen">
+                    <div class="screen-header">
+                        <div class="screen-header-dots">
+                            <div class="screen-header-dot"></div>
+                            <div class="screen-header-dot"></div>
+                            <div class="screen-header-dot"></div>
+                        </div>
+                    </div>
+                    <div class="screen-content">
+                        <div class="code-line"></div>
+                        <div class="code-line"></div>
+                        <div class="code-line"></div>
+                        <div class="code-line"></div>
+                    </div>
+                </div>
+
+                <div class="screen">
+                    <div class="screen-header">
+                        <div class="screen-header-dots">
+                            <div class="screen-header-dot"></div>
+                            <div class="screen-header-dot"></div>
+                            <div class="screen-header-dot"></div>
+                        </div>
+                    </div>
+                    <div class="screen-content">
+                        <i class="fas fa-code" style="font-size: 40px; margin-bottom: 10px;"></i>
+                        <div>HTML5 | CSS3</div>
+                        <div>JavaScript | React</div>
+                    </div>
+                </div>
+
+                <div class="screen">
+                    <div class="screen-header">
+                        <div class="screen-header-dots">
+                            <div class="screen-header-dot"></div>
+                            <div class="screen-header-dot"></div>
+                            <div class="screen-header-dot"></div>
+                        </div>
+                    </div>
+                    <div class="screen-content">
+                        <i class="fas fa-brain" style="font-size: 30px; margin-bottom: 10px;"></i>
+                        <div>AI</div>
+                        <div>Machine Learning</div>
+                        <div>Neural Networks</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="silhouette"></div>
+            <div class="signature">@Rober’s StealthDev</div>
+        </div>
+    </div>
+
+    <button class="download-btn" id="downloadBtn">
+        <i class="fas fa-download"></i> Descargar Imagen
+    </button>
+</div>
+
+<script>
+    // Efecto de código binario cayendo
+    const binaryContainer = document.getElementById('binaryContainer');
+    const characters = '010101010101010101010101010101010101';
+
+    for (let i = 0; i < 50; i++) {
+        const digit = document.createElement('div');
+        digit.classList.add('binary-digit');
+        digit.textContent = characters.charAt(Math.floor(Math.random() * characters.length));
+        digit.style.left = `${Math.random() * 100}%`;
+        digit.style.animationDelay = `${Math.random() * 15}s`;
+        binaryContainer.appendChild(digit);
+    }
+
+    // Descargar la tarjeta como PNG
+    document.getElementById('downloadBtn').addEventListener('click', function() {
+        const card = document.getElementById('card');
+        html2canvas(card).then(canvas => {
+            const link = document.createElement('a');
+            link.download = 'motivacional-tech.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        });
+    });
+</script>
+</body>
+</html>

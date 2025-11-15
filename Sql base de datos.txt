@@ -1,0 +1,330 @@
+-- =====================================================
+-- BASE DE DATOS PROYECTO GRUPO 4
+-- Módulos: Facturación, Inventarios, CxC, Contabilidad
+-- Integrantes: Poaquiza, Granda, Villamarin, Dominguez
+-- Base de Datos: SQL Server
+-- =====================================================
+
+-- Crear la base de datos
+CREATE DATABASE ProyectoGrupo4;
+GO
+
+USE ProyectoGrupo4;
+GO
+
+-- =====================================================
+-- TABLAS COMUNES DEL SISTEMA
+-- =====================================================
+
+-- Tabla de usuarios (común a todos los módulos)
+CREATE TABLE Usuarios (
+    id_usuario INT IDENTITY(1,1) PRIMARY KEY,
+    nombre_usuario VARCHAR(50) NOT NULL UNIQUE,
+    contrasena VARCHAR(255) NOT NULL,
+    nombre_completo VARCHAR(100) NOT NULL,
+    estado BIT DEFAULT 1,
+    fecha_creacion DATETIME DEFAULT GETDATE()
+);
+
+-- =====================================================
+-- MÓDULO INVENTARIOS
+-- =====================================================
+
+-- Tabla Simple 1: Artículos
+CREATE TABLE Articulos (
+    codigo_articulo INT IDENTITY(1,1) PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    precio DECIMAL(10,2) NOT NULL,
+    saldo_actual DECIMAL(10,2) DEFAULT 0,
+    estado BIT DEFAULT 1,
+    fecha_creacion DATETIME DEFAULT GETDATE()
+);
+
+-- Tabla Simple 2: Tipo de movimiento de inventario
+CREATE TABLE TipoMovimientoInventario (
+    codigo_tipo INT IDENTITY(1,1) PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL,
+    signo INT NOT NULL CHECK (signo IN (-1, 1)), -- -1 para egresos, +1 para ingresos
+    estado BIT DEFAULT 1
+);
+
+-- Tabla Compleja: Cabecera de comprobante inventario
+CREATE TABLE CabeceraComprobanteInventario (
+    numero_comprobante INT IDENTITY(1,1) PRIMARY KEY,
+    fecha DATETIME NOT NULL DEFAULT GETDATE(),
+    tipo_movimiento INT NOT NULL,
+    observaciones VARCHAR(255),
+    total_comprobante DECIMAL(12,2) DEFAULT 0,
+    estado BIT DEFAULT 1,
+    FOREIGN KEY (tipo_movimiento) REFERENCES TipoMovimientoInventario(codigo_tipo)
+);
+
+-- Tabla Compleja: Detalle de comprobante inventario
+CREATE TABLE DetalleComprobanteInventario (
+    id_detalle INT IDENTITY(1,1) PRIMARY KEY,
+    numero_comprobante INT NOT NULL,
+    codigo_articulo INT NOT NULL,
+    cantidad DECIMAL(10,2) NOT NULL,
+    precio_unitario DECIMAL(10,2) NOT NULL,
+    subtotal AS (cantidad * precio_unitario) PERSISTED,
+    FOREIGN KEY (numero_comprobante) REFERENCES CabeceraComprobanteInventario(numero_comprobante),
+    FOREIGN KEY (codigo_articulo) REFERENCES Articulos(codigo_articulo)
+);
+
+-- =====================================================
+-- MÓDULO FACTURACIÓN
+-- =====================================================
+
+-- Tabla Simple 1: Clientes
+CREATE TABLE Clientes (
+    ruc VARCHAR(20) PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    direccion VARCHAR(200),
+    telefono VARCHAR(20),
+    email VARCHAR(100),
+    estado BIT DEFAULT 1,
+    fecha_creacion DATETIME DEFAULT GETDATE()
+);
+
+-- Tabla Simple 2: Ciudad de entrega
+CREATE TABLE CiudadEntrega (
+    codigo_ciudad INT IDENTITY(1,1) PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL,
+    estado BIT DEFAULT 1
+);
+
+-- Tabla Compleja: Cabecera de factura
+CREATE TABLE CabeceraFactura (
+    numero_factura INT IDENTITY(1,1) PRIMARY KEY,
+    fecha DATETIME NOT NULL DEFAULT GETDATE(),
+    ruc_cliente VARCHAR(20) NOT NULL,
+    codigo_ciudad INT NOT NULL,
+    subtotal DECIMAL(12,2) DEFAULT 0,
+    iva DECIMAL(12,2) DEFAULT 0,
+    total DECIMAL(12,2) DEFAULT 0,
+    estado BIT DEFAULT 1,
+    FOREIGN KEY (ruc_cliente) REFERENCES Clientes(ruc),
+    FOREIGN KEY (codigo_ciudad) REFERENCES CiudadEntrega(codigo_ciudad)
+);
+
+-- Tabla Compleja: Detalle de factura
+CREATE TABLE DetalleFactura (
+    id_detalle INT IDENTITY(1,1) PRIMARY KEY,
+    numero_factura INT NOT NULL,
+    codigo_articulo INT NOT NULL,
+    cantidad DECIMAL(10,2) NOT NULL,
+    precio_unitario DECIMAL(10,2) NOT NULL,
+    subtotal AS (cantidad * precio_unitario) PERSISTED,
+    FOREIGN KEY (numero_factura) REFERENCES CabeceraFactura(numero_factura),
+    FOREIGN KEY (codigo_articulo) REFERENCES Articulos(codigo_articulo)
+);
+
+-- =====================================================
+-- MÓDULO CUENTAS POR COBRAR (CxC)
+-- =====================================================
+
+-- Tabla Simple 1: Cobradores
+CREATE TABLE Cobradores (
+    cedula VARCHAR(20) PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    direccion VARCHAR(200),
+    telefono VARCHAR(20),
+    comision_porcentaje DECIMAL(5,2) DEFAULT 0,
+    estado BIT DEFAULT 1,
+    fecha_ingreso DATETIME DEFAULT GETDATE()
+);
+
+-- Tabla Simple 2: Forma de pago
+CREATE TABLE FormaPago (
+    codigo_forma INT IDENTITY(1,1) PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL, -- efectivo, cheque, transferencia, etc.
+    requiere_referencia BIT DEFAULT 0,
+    estado BIT DEFAULT 1
+);
+
+-- Tabla Compleja: Cabecera de cuentas por cobrar (integración con facturas)
+CREATE TABLE CabeceraCuentasPorCobrar (
+    id_cuenta INT IDENTITY(1,1) PRIMARY KEY,
+    numero_factura INT NOT NULL,
+    fecha_factura DATETIME NOT NULL,
+    valor_factura DECIMAL(12,2) NOT NULL,
+    ruc_cliente VARCHAR(20) NOT NULL,
+    saldo_pendiente DECIMAL(12,2) NOT NULL,
+    estado VARCHAR(20) DEFAULT 'PENDIENTE', -- PENDIENTE, PAGADO_PARCIAL, PAGADO_TOTAL
+    FOREIGN KEY (numero_factura) REFERENCES CabeceraFactura(numero_factura),
+    FOREIGN KEY (ruc_cliente) REFERENCES Clientes(ruc)
+);
+
+-- Tabla Compleja: Detalle de pagos
+CREATE TABLE DetallePagos (
+    id_pago INT IDENTITY(1,1) PRIMARY KEY,
+    id_cuenta INT NOT NULL,
+    fecha_pago DATETIME NOT NULL DEFAULT GETDATE(),
+    codigo_forma INT NOT NULL,
+    valor_pago DECIMAL(12,2) NOT NULL,
+    cedula_cobrador VARCHAR(20) NOT NULL,
+    referencia VARCHAR(100), -- número de cheque, código de transferencia, etc.
+    observaciones VARCHAR(255),
+    FOREIGN KEY (id_cuenta) REFERENCES CabeceraCuentasPorCobrar(id_cuenta),
+    FOREIGN KEY (codigo_forma) REFERENCES FormaPago(codigo_forma),
+    FOREIGN KEY (cedula_cobrador) REFERENCES Cobradores(cedula)
+);
+
+-- =====================================================
+-- MÓDULO CONTABILIDAD
+-- =====================================================
+
+-- Tabla Simple 1: Tipo de cuenta
+CREATE TABLE TipoCuenta (
+    codigo_tipo INT IDENTITY(1,1) PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL, -- Activo, Pasivo, Capital, Ingreso, Egreso
+    naturaleza CHAR(1) NOT NULL CHECK (naturaleza IN ('D', 'C')), -- D=Deudora, C=Acreedora
+    nivel INT NOT NULL DEFAULT 1,
+    estado BIT DEFAULT 1
+);
+
+-- Tabla Simple 2: Plan de cuentas
+CREATE TABLE Cuentas (
+    codigo_cuenta VARCHAR(20) PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    codigo_tipo INT NOT NULL,
+    nivel INT NOT NULL DEFAULT 1,
+    cuenta_padre VARCHAR(20) NULL,
+    acepta_movimiento BIT DEFAULT 1,
+    saldo_actual DECIMAL(15,2) DEFAULT 0,
+    estado BIT DEFAULT 1,
+    FOREIGN KEY (codigo_tipo) REFERENCES TipoCuenta(codigo_tipo),
+    FOREIGN KEY (cuenta_padre) REFERENCES Cuentas(codigo_cuenta)
+);
+
+-- Tabla Compleja: Cabecera de comprobante contable
+CREATE TABLE CabeceraComprobanteContable (
+    numero_comprobante INT IDENTITY(1,1) PRIMARY KEY,
+    fecha DATETIME NOT NULL DEFAULT GETDATE(),
+    observaciones VARCHAR(255),
+    total_debe DECIMAL(15,2) DEFAULT 0,
+    total_haber DECIMAL(15,2) DEFAULT 0,
+    cuadrado AS (CASE WHEN total_debe = total_haber THEN 1 ELSE 0 END) PERSISTED,
+    origen VARCHAR(50), -- MANUAL, INVENTARIOS, FACTURACION, CXC
+    numero_documento_origen INT NULL,
+    estado BIT DEFAULT 1
+);
+
+-- Tabla Compleja: Detalle de comprobante contable
+CREATE TABLE DetalleComprobanteContable (
+    id_detalle INT IDENTITY(1,1) PRIMARY KEY,
+    numero_comprobante INT NOT NULL,
+    codigo_cuenta VARCHAR(20) NOT NULL,
+    debe DECIMAL(15,2) DEFAULT 0,
+    haber DECIMAL(15,2) DEFAULT 0,
+    descripcion VARCHAR(255),
+    FOREIGN KEY (numero_comprobante) REFERENCES CabeceraComprobanteContable(numero_comprobante),
+    FOREIGN KEY (codigo_cuenta) REFERENCES Cuentas(codigo_cuenta),
+    CHECK (debe >= 0 AND haber >= 0),
+    CHECK (NOT (debe > 0 AND haber > 0)) -- No puede tener debe y haber al mismo tiempo
+);
+
+-- =====================================================
+-- VISTAS PARA REPORTES
+-- =====================================================
+
+-- Vista para saldos por artículo (Reporte Inventarios 1)
+CREATE VIEW vw_SaldosPorArticulo AS
+SELECT 
+    a.codigo_articulo,
+    a.nombre AS nombre_articulo,
+    a.saldo_actual AS cantidad_existente,
+    a.precio
+FROM Articulos a
+WHERE a.estado = 1;
+
+-- Vista para ventas por ciudad (Reporte Facturación 1)
+CREATE VIEW vw_VentasPorCiudad AS
+SELECT 
+    ce.nombre AS nombre_ciudad,
+    SUM(cf.total) AS dolares_vendidos
+FROM CabeceraFactura cf
+INNER JOIN CiudadEntrega ce ON cf.codigo_ciudad = ce.codigo_ciudad
+WHERE cf.estado = 1
+GROUP BY ce.codigo_ciudad, ce.nombre;
+
+-- Vista para estado de cuenta por factura (Reporte CxC 1)
+CREATE VIEW vw_EstadoCuentaPorFactura AS
+SELECT 
+    cxc.numero_factura,
+    cxc.valor_factura,
+    COALESCE(SUM(dp.valor_pago), 0) AS valor_pagado,
+    cxc.saldo_pendiente,
+    c.nombre AS nombre_cliente,
+    cxc.fecha_factura
+FROM CabeceraCuentasPorCobrar cxc
+INNER JOIN Clientes c ON cxc.ruc_cliente = c.ruc
+LEFT JOIN DetallePagos dp ON cxc.id_cuenta = dp.id_cuenta
+GROUP BY cxc.id_cuenta, cxc.numero_factura, cxc.valor_factura, 
+         cxc.saldo_pendiente, c.nombre, cxc.fecha_factura;
+
+
+-- =====================================================
+-- DATOS INICIALES
+-- =====================================================
+
+-- Insertar usuario administrador por defecto
+INSERT INTO Usuarios (nombre_usuario, contrasena, nombre_completo) 
+VALUES ('admin', 'admin123', 'Administrador del Sistema');
+
+-- Insertar tipos de cuenta contables básicos
+INSERT INTO TipoCuenta (nombre, naturaleza, nivel) VALUES
+('Activo', 'D', 1),
+('Pasivo', 'C', 1),
+('Capital', 'C', 1),
+('Ingreso', 'C', 1),
+('Egreso', 'D', 1);
+
+-- Insertar plan de cuentas básico
+INSERT INTO Cuentas (codigo_cuenta, nombre, codigo_tipo, nivel) VALUES
+('1', 'ACTIVOS', 1, 1),
+('1.1', 'ACTIVOS CORRIENTES', 1, 2),
+('1.1.1', 'Inventarios', 1, 3),
+('1.1.2', 'Bancos', 1, 3),
+('1.2', 'CUENTAS POR COBRAR', 1, 2),
+('1.2.1', 'Clientes', 1, 3),
+('2', 'PASIVOS', 2, 1),
+('2.1', 'PASIVOS CORRIENTES', 2, 2),
+('2.1.1', 'Cuentas por Pagar', 2, 3),
+('3', 'PATRIMONIO', 3, 1),
+('3.1', 'Capital Social', 3, 2),
+('4', 'INGRESOS', 4, 1),
+('4.1', 'INGRESOS OPERACIONALES', 4, 2),
+('4.1.1', 'Ventas', 4, 3),
+('5', 'EGRESOS', 5, 1),
+('5.1', 'COSTOS DE VENTAS', 5, 2),
+('5.1.1', 'Costo de Mercadería', 5, 3);
+
+-- Insertar tipos de movimiento de inventario
+INSERT INTO TipoMovimientoInventario (nombre, signo) VALUES
+('Compra', 1),
+('Venta', -1),
+('Devolución', 1),
+('Ajuste Positivo', 1),
+('Ajuste Negativo', -1);
+
+-- Insertar formas de pago
+INSERT INTO FormaPago (nombre, requiere_referencia) VALUES
+('Efectivo', 0),
+('Cheque', 1),
+('Transferencia Bancaria', 1),
+('Tarjeta de Crédito', 1),
+('Tarjeta de Débito', 1);
+
+-- Insertar ciudades de entrega
+INSERT INTO CiudadEntrega (nombre) VALUES
+('Quito'),
+('Guayaquil'),
+('Cuenca'),
+('Ambato'),
+('Riobamba'),
+('Loja'),
+('Machala'),
+('Portoviejo');
+
+GO
